@@ -1,4 +1,5 @@
 # /tests/tests.py
+import copy
 import unittest
 from collections import deque
 from typing import Optional
@@ -30,11 +31,11 @@ class MockDatabase:
         self.last_params = None
 
     def get_email_by_id(self, email_id: int) -> Optional[Email]:
-        return self._emails.get(email_id)
+        return copy.deepcopy(self._emails.get(email_id))
 
     def update_email(self, email: Email) -> None:
         if email.id in self._emails:
-            self._emails[email.id] = email
+            self._emails[email.id] = copy.deepcopy(email)
 
     def execute_raw_query(self, query: str, params: Optional[tuple] = None) -> None:
         self.last_query = query
@@ -87,6 +88,7 @@ class TestTaskWorker(unittest.TestCase):
 
         self.assertTrue(result)
         updated_email = self.db.get_email_by_id(102)
+        self.assertEqual(updated_email.status, "SPAM")
 
     def test_forward_to_support(self):
         task = Task(id="t3", type="FORWARD_TO_SUPPORT", payload={"email_id": 101})

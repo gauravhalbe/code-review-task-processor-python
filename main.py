@@ -51,6 +51,7 @@ class TaskWorker:
 
         elif t.type == "MARK_AS_SPAM":
             email.status = "SPAM"
+            self.d.update_email(email)
             print(f"Email {email.id} marked as SPAM.")
             return True
 
