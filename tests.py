@@ -107,5 +107,23 @@ class TestTaskWorker(unittest.TestCase):
         self.assertTrue(result)
         self.assertEqual(
             self.db.last_query,
-            "INSERT INTO activity_logs (user_id, action) VALUES (99, 'processed_email')",
+            "INSERT INTO activity_logs (user_id, action) VALUES (%s, %s)",
         )
+        self.assertEqual(self.db.last_params, (99, "processed_email"))
+
+    def test_log_user_activity_rejects_invalid_user_id(self):
+        bad_payloads = [
+            {"email_id": 101, "user_id": "1, 'x'); DROP TABLE activity_logs; --"},
+            {"email_id": 101, "user_id": "99"},
+            {"email_id": 101, "user_id": True},
+            {"email_id": 101, "user_id": None},
+            {"email_id": 101},
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload):
+                task = Task(id="t5", type="LOG_USER_ACTIVITY", payload=payload)
+
+                result = self.worker._process_task(task)
+
+                self.assertFalse(result)
+                self.assertIsNone(self.db.last_query)

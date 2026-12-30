@@ -63,9 +63,14 @@ class TaskWorker:
             return True
 
         elif t.type == "LOG_USER_ACTIVITY":
-            user_id = dat["user_id"]
-            query = f"INSERT INTO activity_logs (user_id, action) VALUES ({user_id}, 'processed_email')"
-            self.d.execute_raw_query(query)
+            user_id = dat.get("user_id")
+            if type(user_id) is not int:  # also rejects bool and numeric strings
+                print(f"Invalid user_id in task {t.id}")
+                return False
+            self.d.execute_raw_query(
+                "INSERT INTO activity_logs (user_id, action) VALUES (%s, %s)",
+                (user_id, "processed_email"),
+            )
             return True
 
         else:
